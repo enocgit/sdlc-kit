@@ -19,4 +19,6 @@ templates/docs/specs/README.md
 templates/docs/specs/TEMPLATE.md
 templates/docs/test-strategy.md
 templates/github/pull_request_template.md
+templates/github/scripts/check-docs.py
 templates/github/workflows/ci.yml
+templates/github/workflows/docs-check.yml

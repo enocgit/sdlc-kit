@@ -1,0 +1,51 @@
+# Docs check: requirement IDs, links, and finished proposals in what a change adds. Runs on every
+# pull request, docs-only ones included, in a few seconds with no dependencies installed. Pull
+# requests compare against their base commit and a push against the commit it replaced. The first
+# push to the branch has nothing to compare against and checks nothing. Set the branch below to the
+# default branch.
+
+name: Docs check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer pull request run replaces an older one; every push runs, so no pushed range goes unchecked.
+concurrency:
+  group: docs-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Pin actions to a commit SHA: tags can move. Update the SHA and its comment together.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check docs
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            python3 .github/scripts/check-docs.py --base "$BASE"
+          else
+            # A force-push leaves the replaced commit outside the fetched history. When it cannot be
+            # fetched, check the pushed commit alone.
+            if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null \
+              && ! git fetch --quiet --no-tags --depth=1 origin "$BEFORE" 2>/dev/null \
+              && [ "${BEFORE//0/}" ]; then
+              echo "::notice::$BEFORE is no longer available; checking the pushed commit alone"
+              BEFORE=$(git rev-parse HEAD~1 2>/dev/null || echo "$BEFORE")
+            fi
+            python3 .github/scripts/check-docs.py --since "$BEFORE"
+          fi

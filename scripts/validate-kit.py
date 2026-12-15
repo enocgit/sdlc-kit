@@ -303,6 +303,7 @@ class Validator:
                 "run `bootstrap` first",
                 "**Gate: approve plan.** With a plan, no code before the developer approves it",
                 "behavior starts with a failing test",
+                "touched packages and `python3 .github/scripts/check-docs.py`",
                 "installed version (Conventions → Library docs), not memory.",
                 "- **Library docs:**",
                 "copy, styling, and layout need no test",
@@ -319,6 +320,7 @@ class Validator:
                 "## Prove the checks",
                 "Commit nothing before approval.",
                 "fails on a deprecated API",
+                "Done when `python3 .github/scripts/check-docs.py --all` reports no template marker",
             ),
             "skills/code-review/SKILL.md": (
                 "no reason given is a required finding; a stated reason is not.",
@@ -328,8 +330,9 @@ class Validator:
             ),
         }
         for name, needles in required.items():
-            text = (self.kit / name).read_text(encoding="utf-8")
-            missing = [needle for needle in needles if needle not in text]
+            # Compare with whitespace collapsed so rewrapping prose never breaks a needle.
+            text = " ".join((self.kit / name).read_text(encoding="utf-8").split())
+            missing = [needle for needle in needles if " ".join(needle.split()) not in text]
             if missing:
                 raise CheckError(f"{name} is missing operative rules: {missing}")
         lines = len((self.kit / "templates/AGENTS.md").read_text(encoding="utf-8").splitlines())
@@ -1090,6 +1093,188 @@ class Validator:
             if workflow.read_bytes() != before:
                 raise CheckError("upgrade deleted an installed CI workflow")
 
+    def docs_check(self) -> None:
+        """The docs check fails on new drift only, and stays quiet otherwise.
+
+        RED→GREEN: diff mode reports what the change adds (requirement IDs in
+        comments, unknown or removed IDs cited by tests, broken links, a
+        finished proposal left behind) and ignores existing debt; --all
+        reports everything plus template markers and workflow terms.
+        """
+        script = self.kit / "templates/github/scripts/check-docs.py"
+        if not script.is_file():
+            raise CheckError("templates/github/scripts/check-docs.py is missing")
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp) / "repo"
+            repo.mkdir()
+
+            def write(rel: str, text: str) -> None:
+                path = repo / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+
+            def git(*args: str) -> None:
+                expect_ok(run(["git", *args], cwd=repo), "git " + " ".join(args))
+
+            def check(*args: str) -> subprocess.CompletedProcess[str]:
+                return run([sys.executable, str(script), *args], cwd=repo)
+
+            git("init", "-q", "-b", "main")
+            git("config", "user.email", "kit@example.invalid")
+            git("config", "user.name", "kit")
+            write("docs/specs/auth.md", "# Auth\n\n### AUTH-1: Sign in\n\n### AUTH-2: Sign out\n\n"
+                  "```\n### AUTH-9: an example, not a requirement\n```\n\n"
+                  "````\n```\n### AUTH-8: a nested example\n```\n````\n")
+            write("src/two.ts", "export const one = 1\nexport const two = 2\n\nexport const four = 4\n")
+            write("docs/guide(v2).md", "# Guide v2\n")
+            write("tests/other.test.ts", "const label = 'xAUTH-1_suffix'\n")
+            write("docs/dir/a.md", "# A\n")
+            write("docs/index2.md", "[Dir](./dir/)\n")
+            write(".gitignore", "docs/local.md\n")
+            write("docs/local.md", "# Only on this machine\n")
+            write("docs/changes/sign-out.md", "# Change\n\n- [ ] AUTH-2: signs out (unit)\n- [x] AUTH-1: kept\n")
+            write("docs/context.md", "# Context\n\n- **2026-01-01:** a trap\n")
+            write("docs/runbook.md", "Run `curl -w '%{http_code}'` with `{secretKey}`.\n\n```\necho {placeholder}\n```\n\n"
+                  "See [auth](./specs/auth.md).\n")
+            write("docs/index.md", "[Runbook](./runbook.md)\n")
+            write("docs/old-notes.md", "[Gone](./never-there.md)\n")
+            write("src/old.ts", "// legacy note about AUTH-1\nexport const old = 1\n")
+            write("tests/auth.test.ts", "test('AUTH-1 signs in', () => {})\n")
+            write("AGENTS.md", "# Agents\n\nRun `{check command}`.\n")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+
+            clean = check("--base", "main")
+            expect_ok(clean, "docs check on a clean branch")
+            if clean.stdout.strip() or clean.stderr.strip():
+                raise CheckError(f"docs check printed output on a clean branch: {clean.stdout}{clean.stderr}")
+
+            git("checkout", "-qb", "change")
+            write("src/new.ts", "export const a = 1\n// handles AUTH-2 for the session\nexport const b = `AUTH-2`\n")
+            write("tests/new.test.ts", "test('AUTH-9 does a thing', () => {})\ntest('UTF-8 KID-12 ok', () => {})\n"
+                  "test('AUTH-8 is only an example', () => {})\n// AUTH-1 explains the case\n")
+            write("docs/guide.md", "See [spec](./specs/auth.md), [gone](./missing.md), and `[x](./nope.md)`.\n"
+                  "Also [root](../), [v2](./guide(v2).md), [v3](./guide(v3).md), and [spaced](<./missing two.md>).\n"
+                  "<!-- [hidden](./hidden-missing.md) -->\n[titled](./titled-missing.md 'Title')\n"
+                  "[ug]: <./User Guide.md>\n[^1]: This note explains the migration.\nWrite `<!--` to open one, then [after](./after-missing.md).\n")
+            write("docs/changes/sign-out.md", "# Change\n\n- [x] AUTH-2: signs out (unit)\n- [x] AUTH-1: kept\n")
+            write("docs/changes/fenced.md", "# Change\n\n```\n- [ ] example\n```\n\n- [x] AUTH-2: done\n")
+            write("src/inc.ts", "++ odd\n// see AUTH-2\n")
+            write('src/we"ird.ts', "// AUTH-1 note\n")
+            write("src/u.py", 'url = "https://example.org/AUTH-1"\nx = 1  # AUTH-2\nlabel = \'# AUTH-1\'\n')
+            write('src/文"x.ts', "// AUTH-2 note\n")
+            write("src/two.ts", "export const one = 10\nexport const two = 2\n\nexport const four = 4 // AUTH-1\n")
+            write("polls/tests.py", "def test_x():\n    run('AUTH-99 signs in')\n")
+            write("src/gen.sh", "cat <<'EOF' > notes.md\n# AUTH-1: Example heading\nEOF\necho done # AUTH-2\n"
+                  "cat <<'END-SQL'\n# AUTH-1 quoted body\nEND-SQL\ncat <<END-TWO\n# AUTH-2 unquoted body\nEND-TWO\n"
+                  "echo after # AUTH-1\nread -r value <<< \"$line\"\n# AUTH-2 after a here-string\n")
+            write("src/fn.sql", "create function f() returns void as $$\nbegin\n  -- AUTH-1 in a function body\nend $$ language plpgsql;\n"
+                  "-- AUTH-2 note\n")
+            write("src/tpl.ts", "const q = `\n// AUTH-1 inside a string\n`\n/*\n  AUTH-2 in a block comment\n*/\n")
+            write("docs/local-link.md", "[Local](./local.md)\n")
+            (repo / "docs/dir/a.md").unlink()
+            git("add", "-A")
+            (repo / "docs/ops").mkdir()
+            git("mv", "docs/runbook.md", "docs/ops/runbook.md")
+            git("mv", "docs/old-notes.md", "docs/notes.md")
+            write("docs/User Guide.md", "# Guide\n")
+            git("commit", "-qm", "change")
+            context = {"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "diff.interHunkContext",
+                       "GIT_CONFIG_VALUE_0": "10", "GIT_CONFIG_KEY_1": "diff.suppressBlankEmpty",
+                       "GIT_CONFIG_VALUE_1": "true"}
+            for args in (("--base", "main"), ()):
+                result = run([sys.executable, str(script), *args], cwd=repo, env=context)
+                expect_fail(result, f"docs check on drift {args}")
+                for expected in ("src/new.ts:2:", "tests/new.test.ts:1:", "AUTH-9", "docs/guide.md:1:",
+                                 "./missing.md", "docs/changes/sign-out.md", "docs/changes/fenced.md",
+                                 "src/inc.ts:2:", 'src/we"ird.ts:1:', "src/u.py:2:",
+                                 "docs/index.md:1: links to ./runbook.md", "docs/ops/runbook.md:7: broken link",
+                                 "src/two.ts:4:", 'src/文"x.ts:1:', "docs/index2.md:1: links to ./dir/",
+                                 "docs/local-link.md:1: broken link", "src/tpl.ts:5:", "cites AUTH-8",
+                                 "broken link ./missing two.md", "broken link ./guide(v3).md",
+                                 "broken link ./titled-missing.md", "src/gen.sh:4:", "src/fn.sql:3:", "src/fn.sql:5:",
+                                 "src/gen.sh:11:", "src/gen.sh:13:", "polls/tests.py:2: cites AUTH-99",
+                                 "broken link ./after-missing.md", "tests/new.test.ts:4: AUTH-1 in a comment"):
+                    if expected not in result.stdout:
+                        raise CheckError(f"docs check {args} missed {expected!r}:\n{result.stdout}")
+                for unexpected in ("src/old.ts", "new.ts:3:", "nope.md", "KID-12", "UTF-8", "src/u.py:1:",
+                                   "src/u.py:3:", "src/inc.ts:1:", "src/two.ts:1:", "src/tpl.ts:2:",
+                                   "broken link ../", "guide(v2", "broken link ./guide(v3\n", "hidden-missing",
+                                   "src/gen.sh:2:", "src/gen.sh:6:", "src/gen.sh:9:", "never-there", "./User", "broken link This"):
+                    if unexpected in result.stdout:
+                        raise CheckError(f"docs check {args} flagged {unexpected!r}:\n{result.stdout}")
+            zero = check("--base", "0" * 40)
+            expect_ok(zero, "docs check with an all-zero base")
+            if zero.stdout.strip():
+                raise CheckError(f"docs check with an all-zero base printed output: {zero.stdout}")
+
+            git("checkout", "-q", "main")
+            git("checkout", "-qb", "removal")
+            write("docs/specs/auth.md", "# Auth\n\n### AUTH-2: Sign out\n")
+            git("commit", "-qam", "drop AUTH-1")
+            removed = check("--base", "main")
+            expect_fail(removed, "docs check on a removed requirement still cited")
+            if "tests/other.test.ts" in removed.stdout:
+                raise CheckError(f"docs check read xAUTH-1_suffix as a citation:\n{removed.stdout}")
+            if "tests/auth.test.ts:1:" not in removed.stdout or "AUTH-1" not in removed.stdout:
+                raise CheckError(f"docs check missed a test citing a removed ID:\n{removed.stdout}")
+
+            git("checkout", "-q", "main")
+            write("docs/context.md", "# Context\n" + "".join(f"- **2026-01-{i % 28 + 1:02d}:** trap {i}\n" for i in range(130)))
+            write("docs/architecture.md", "> STATUS: TEMPLATE\n\nTalks to {service}.\n\nShows \"Hi {name}\".\n")
+            write("src/plan.ts", "// Stage 3 builds this\n")
+            everything = check("--all")
+            expect_fail(everything, "docs check --all on a repository with debt")
+            for expected in ("src/old.ts:1:", "docs/architecture.md:1:", "docs/architecture.md:3:",
+                             "src/plan.ts:1:", "docs/context.md: warning:", "AGENTS.md:3: unfilled placeholder"):
+                if expected not in everything.stdout:
+                    raise CheckError(f"docs check --all missed {expected!r}:\n{everything.stdout}")
+            if "runbook" in everything.stdout or "{name}" in everything.stdout:
+                raise CheckError(f"docs check --all flagged a placeholder inside code:\n{everything.stdout}")
+
+            write("docs/architecture.md", "# Architecture\n")
+            write("AGENTS.md", "# Agents\n\nRun `pnpm check`.\n")
+            write("src/plan.ts", "export {}\n")
+            write("src/old.ts", "export const old = 1\n")
+            (repo / "docs/old-notes.md").unlink()
+            warned = check("--all")
+            trunk = Path(temp) / "trunk"
+            trunk.mkdir()
+            for args in (("init", "-q", "-b", "trunk"), ("-c", "user.email=k@example.invalid", "-c", "user.name=k",
+                         "commit", "-q", "--allow-empty", "-m", "base")):
+                expect_ok(run(["git", *args], cwd=trunk, env={"GIT_CONFIG_GLOBAL": "/dev/null"}), "trunk repo")
+            no_base = run([sys.executable, str(script)], cwd=trunk, env={"GIT_CONFIG_GLOBAL": "/dev/null"})
+            if no_base.returncode != 2 or "--base" not in no_base.stderr:
+                raise CheckError(f"docs check without a findable base: {no_base.returncode} {no_base.stderr}")
+
+            fresh = Path(temp) / "fresh"
+            (fresh / "docs/specs").mkdir(parents=True)
+            (fresh / "src").mkdir()
+            (fresh / "docs/specs/auth.md").write_text("### AUTH-1: Sign in\n", encoding="utf-8")
+            (fresh / "src/a.ts").write_text("// AUTH-1\n", encoding="utf-8")
+            expect_ok(run(["git", "init", "-q", "-b", "main"], cwd=fresh), "fresh repo")
+            unborn = run([sys.executable, str(script)], cwd=fresh)
+            if unborn.returncode != 1 or "src/a.ts:1:" not in unborn.stdout:
+                raise CheckError(f"docs check before the first commit: {unborn.returncode} {unborn.stdout}{unborn.stderr}")
+
+            git("checkout", "-q", "-B", "pushes", "main")
+            write("docs/tmp-guide.md", "# Temporary\n")
+            write("docs/linker.md", "[Guide](./tmp-guide.md)\n")
+            git("add", "-A")
+            git("commit", "-qm", "first push")
+            first = run(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip()
+            git("reset", "-q", "--hard", "HEAD~1")
+            write("docs/linker.md", "[Guide](./tmp-guide.md)\n")
+            git("add", "-A")
+            git("commit", "-qm", "force push")
+            forced = check("--since", first)
+            expect_fail(forced, "docs check after a force push")
+            if "docs/linker.md:1: links to ./tmp-guide.md, which this change deletes" not in forced.stdout:
+                raise CheckError(f"docs check --since did not compare with the replaced commit:\n{forced.stdout}")
+            expect_ok(warned, "docs check --all with only warnings")
+            if "docs/context.md: warning:" not in warned.stdout:
+                raise CheckError(f"docs check dropped the context.md size warning:\n{warned.stdout}")
+
     def identical_tracking(self) -> None:
         """Existing files identical to kit content are tracked for upgrades.
 
@@ -1139,6 +1324,7 @@ class Validator:
                   ("upgrade deletes untouched files removed upstream", self.upgrade_removes_untouched),
                   ("upgrade works after the checkout moves", self.upgrade_after_move),
                   ("upgrade never replaces a CI workflow", self.upgrade_keeps_workflows),
+                  ("docs check fails on new drift only", self.docs_check),
                   ("identical existing files are tracked", self.identical_tracking))
         for name, function in checks:
             self.check(name, function)

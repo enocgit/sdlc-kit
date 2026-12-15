@@ -9,14 +9,9 @@ description: >
 
 # bootstrap
 
-Done when these scans print nothing: no template marker or `{placeholder}` left, and no workflow
-term in the product's files.
-
-```bash
-grep -rnE 'STATUS: TEMPLATE|\{[A-Za-z][^}]*\}' docs --exclude=TEMPLATE.md --exclude-dir=changes
-grep -nE '\{[A-Za-z][^}]*\}' AGENTS.md
-git grep --untracked -niE 'stage [0-6]|solo developer' -- . ':!AGENTS.md' ':!.agents' ':!*TEMPLATE.md' ':!.sdlc-kit-manifest.json'
-```
+Done when `python3 .github/scripts/check-docs.py --all` reports no template marker, `{placeholder}`,
+or workflow term. Its other findings predate the workflow: report them at the gate, don't fix them
+here.
 
 ## New project
 

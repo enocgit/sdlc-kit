@@ -114,6 +114,6 @@ install, see [Upgrade an existing installation](./INSTALL.md#upgrade-an-existing
 | `vendor/skills.lock.json` | upstream revisions, paths, content hashes, and license notes |
 | `scripts/install-safe.py` | no-clobber publication, install manifest, and `--upgrade` engine |
 | `templates/docs/` | project documentation templates |
-| `templates/github/` | CI and pull-request templates |
+| `templates/github/` | CI, the docs check, and the pull-request template |
 | `required-skills.yml` | supported-skill manifest and where each skill is used |
 | `scripts/validate-kit.sh` | maintainer validation and install smoke test |

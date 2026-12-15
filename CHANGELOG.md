@@ -6,6 +6,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project aim
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
+### Added
+
+- `.github/scripts/check-docs.py` checks what a change adds: requirement IDs in code comments, tests
+  citing an ID no spec defines or one the change removes, broken links, and a proposal the change
+  touches with every checkbox ticked. It warns when `docs/context.md` or `AGENTS.md` grows past its
+  size cap. Problems on lines and files a change does not touch never block it, except links to
+  files it deletes and tests citing IDs it removes; `--all` checks the whole repository and also
+  reports template markers and process terms.
+- `.github/workflows/docs-check.yml` runs the check on every pull request, docs-only ones included,
+  and on each push to `main`.
+
+### Changed
+
+- `AGENTS.md` runs the docs check with the check command, and `bootstrap` is done when
+  `check-docs.py --all` reports no template marker, placeholder, or workflow term, replacing its
+  grep scans.
+- `validate-kit.py` matches required phrases with whitespace collapsed, so rewrapping prose no
+  longer breaks validation.
+
 ## [0.1.0] - 2026-10-03
 
 Initial release.

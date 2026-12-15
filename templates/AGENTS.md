@@ -31,10 +31,10 @@ These hold in every task. Everything else in this file is a default the team may
 - **Gate: approve plan.** With a plan, no code before the developer approves it, even if the task
   asks for a PR.
 - **Build:** behavior starts with a failing test, then the code, then the check command for the
-  touched packages; copy, styling, and layout need no test. Library APIs follow the docs for the
-  installed version (Conventions → Library docs), not memory. Before calling a change a user can
-  see done, look at it running on realistic input (`docs/test-strategy.md` → Local run), or say
-  why you could not.
+  touched packages and `python3 .github/scripts/check-docs.py`; copy, styling, and layout need no
+  test. Library APIs follow the docs for the installed version (Conventions → Library docs), not
+  memory. Before calling a change a user can see done, look at it running on realistic input
+  (`docs/test-strategy.md` → Local run), or say why you could not.
 - **Review** (below) before any PR or commit to the default branch, unless the developer waives it
   for that change. Writes to the default branch, issues, or a new remote ask first.
 
