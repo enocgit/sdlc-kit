@@ -1,0 +1,72 @@
+# Machine-readable manifest of skills installed by this kit.
+#
+# kind:
+#   local       - maintained by this kit in skills/ and installed
+#                 project-locally by install.sh
+#   vendored    - third-party snapshot kept verbatim under vendor/skills and
+#                 pinned by vendor/skills.lock.json; installed project-locally
+#                 by install.sh
+#
+# `sourcePath` is packaging metadata relative to this kit checkout.
+# install.sh maps each bundled skill name into `$SKILLS_DIR/{name}`. The one
+# remaining snapshot pin lives in vendor/skills.lock.json.
+#
+# Runtime routing: use a project-local skill when present and invocable. If
+# absent or unavailable, consult user-global skill locations. If no invocable
+# user-global skill is available, use a runtime equivalent when available. If
+# none is available, read the skill's SKILL.md and follow it by hand - a
+# runtime that cannot invoke skills consumes AGENTS.md alone.
+#
+# `use` names where AGENTS.md calls the skill: setup, plan, build, or review;
+# `manual` and `communication` are not called from a step.
+
+version: 1
+
+skills:
+  # --- local (this kit) ---
+  - name: bootstrap
+    kind: local
+    sourcePath: skills/bootstrap
+    use: setup
+    note: once per project, while docs/ still holds template markers
+  - name: address-review
+    kind: local
+    sourcePath: skills/address-review
+    use: manual
+    note: >-
+      standalone, user-invoked — triages external PR review comments (human +
+      bots)
+  - name: unslop
+    kind: local
+    sourcePath: skills/unslop
+    use: communication
+    note: >-
+      automatic communication policy; follow the canonical unslop skill for
+      human-facing prose scope and exclusions
+  - name: code-review
+    kind: local
+    sourcePath: skills/code-review
+    use: review
+    note: fresh-context review plus readiness against the project's rules
+  - name: security-review
+    kind: local
+    sourcePath: skills/security-review
+    use: plan,review
+    note: >-
+      required for trust-boundary changes, on the plan and on the
+      implementation — not agent discretion
+
+  # --- maintained adaptations of third-party work ---
+  # Each SKILL.md header names its upstream; the upstream license ships inside
+  # each skill directory.
+  - name: grilling
+    kind: local
+    sourcePath: skills/grilling
+    use: plan
+
+  - name: frontend-design
+    kind: vendored
+    sourcePath: vendor/skills/frontend-design
+    source: anthropics/skills
+    use: build
+    note: UI work only — skip for backend-only projects
