@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project aim
 
 ## [Unreleased]
 
+### Changed
+
+- The pre-merge review runs on a frontier model (GPT-6.x, Claude Opus or Sonnet class), never a fast
+  or flash tier.
+- `code-review` runs code that filters, redacts, parses, or escapes outside input against hostile
+  inputs and reports what gets through.
+
+### Removed
+
+- The rule against requirement IDs in source comments, and the docs check that enforced it.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

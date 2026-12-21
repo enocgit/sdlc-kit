@@ -259,10 +259,10 @@ error.
 
 `.github/workflows/docs-check.yml` runs `.github/scripts/check-docs.py` on every pull request,
 docs-only ones included, and on each push to `main`; change that branch name if the default branch
-has another. It needs only Python 3.8+ and git, and checks what the change adds: requirement IDs in
-code comments, tests citing IDs no spec defines, broken links, and a proposal it touches with every
-checkbox ticked. Problems on lines and files a change does not touch never block it, except links to
-files it deletes and tests citing IDs it removes from `docs/specs/`; `--all` lists everything.
+has another. It needs only Python 3.8+ and git, and checks what the change adds: tests citing IDs
+no spec defines, broken links, and a proposal it touches with every checkbox ticked. Problems on
+lines and files a change does not touch never block it, except links to files it deletes and tests
+citing IDs it removes from `docs/specs/`; `--all` lists everything.
 Locally it compares against `origin/HEAD`, `init.defaultBranch`, `main`, or `master`, whichever it
 finds first; when it finds none it stops and asks for `--base <branch>`.
 

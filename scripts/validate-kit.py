@@ -309,7 +309,7 @@ class Validator:
                 "copy, styling, and layout need no test",
                 "look at it running on realistic input",
                 "Before any PR or commit to the default branch, unless the developer waives it for that change,\ndelegate a review, unasked, to a context that did not write the change",
-                "(`codex exec`, `claude -p`, `pi -p`), on a different model when one is available.",
+                "(`codex exec`, `claude -p`, `pi -p`), on a frontier model (GPT-6.x, Claude Opus or Sonnet class), never a fast or flash tier;",
                 "never your summary",
                 "The PR names the reviewer, its\nmodel, and the verdict, or says the developer waived review.",
                 "The PR body fills\n`.github/pull_request_template.md`.",
@@ -1096,10 +1096,10 @@ class Validator:
     def docs_check(self) -> None:
         """The docs check fails on new drift only, and stays quiet otherwise.
 
-        RED→GREEN: diff mode reports what the change adds (requirement IDs in
-        comments, unknown or removed IDs cited by tests, broken links, a
-        finished proposal left behind) and ignores existing debt; --all
-        reports everything plus template markers and workflow terms.
+        RED→GREEN: diff mode reports what the change adds (unknown or removed
+        IDs cited by tests, broken links, a finished proposal left behind) and
+        ignores existing debt and IDs in source comments; --all reports
+        everything plus template markers and workflow terms.
         """
         script = self.kit / "templates/github/scripts/check-docs.py"
         if not script.is_file():
@@ -1125,7 +1125,7 @@ class Validator:
             write("docs/specs/auth.md", "# Auth\n\n### AUTH-1: Sign in\n\n### AUTH-2: Sign out\n\n"
                   "```\n### AUTH-9: an example, not a requirement\n```\n\n"
                   "````\n```\n### AUTH-8: a nested example\n```\n````\n")
-            write("src/two.ts", "export const one = 1\nexport const two = 2\n\nexport const four = 4\n")
+            write("tests/two.test.ts", "test('one', () => 1)\ntest('two', () => 2)\n\ntest('four', () => 4)\n")
             write("docs/guide(v2).md", "# Guide v2\n")
             write("tests/other.test.ts", "const label = 'xAUTH-1_suffix'\n")
             write("docs/dir/a.md", "# A\n")
@@ -1152,25 +1152,18 @@ class Validator:
             git("checkout", "-qb", "change")
             write("src/new.ts", "export const a = 1\n// handles AUTH-2 for the session\nexport const b = `AUTH-2`\n")
             write("tests/new.test.ts", "test('AUTH-9 does a thing', () => {})\ntest('UTF-8 KID-12 ok', () => {})\n"
-                  "test('AUTH-8 is only an example', () => {})\n// AUTH-1 explains the case\n")
+                  "test('AUTH-8 is only an example', () => {})\n")
             write("docs/guide.md", "See [spec](./specs/auth.md), [gone](./missing.md), and `[x](./nope.md)`.\n"
                   "Also [root](../), [v2](./guide(v2).md), [v3](./guide(v3).md), and [spaced](<./missing two.md>).\n"
                   "<!-- [hidden](./hidden-missing.md) -->\n[titled](./titled-missing.md 'Title')\n"
                   "[ug]: <./User Guide.md>\n[^1]: This note explains the migration.\nWrite `<!--` to open one, then [after](./after-missing.md).\n")
             write("docs/changes/sign-out.md", "# Change\n\n- [x] AUTH-2: signs out (unit)\n- [x] AUTH-1: kept\n")
             write("docs/changes/fenced.md", "# Change\n\n```\n- [ ] example\n```\n\n- [x] AUTH-2: done\n")
-            write("src/inc.ts", "++ odd\n// see AUTH-2\n")
-            write('src/we"ird.ts', "// AUTH-1 note\n")
-            write("src/u.py", 'url = "https://example.org/AUTH-1"\nx = 1  # AUTH-2\nlabel = \'# AUTH-1\'\n')
-            write('src/文"x.ts', "// AUTH-2 note\n")
-            write("src/two.ts", "export const one = 10\nexport const two = 2\n\nexport const four = 4 // AUTH-1\n")
+            write("tests/inc.test.ts", "++ odd\ntest('AUTH-71 x', () => {})\n")
+            write('tests/we"ird.test.ts', "test('AUTH-72 x', () => {})\n")
+            write('tests/文"x.test.ts', "test('AUTH-73 x', () => {})\n")
+            write("tests/two.test.ts", "test('one', () => 10)\ntest('two', () => 2)\n\ntest('four AUTH-74', () => 4)\n")
             write("polls/tests.py", "def test_x():\n    run('AUTH-99 signs in')\n")
-            write("src/gen.sh", "cat <<'EOF' > notes.md\n# AUTH-1: Example heading\nEOF\necho done # AUTH-2\n"
-                  "cat <<'END-SQL'\n# AUTH-1 quoted body\nEND-SQL\ncat <<END-TWO\n# AUTH-2 unquoted body\nEND-TWO\n"
-                  "echo after # AUTH-1\nread -r value <<< \"$line\"\n# AUTH-2 after a here-string\n")
-            write("src/fn.sql", "create function f() returns void as $$\nbegin\n  -- AUTH-1 in a function body\nend $$ language plpgsql;\n"
-                  "-- AUTH-2 note\n")
-            write("src/tpl.ts", "const q = `\n// AUTH-1 inside a string\n`\n/*\n  AUTH-2 in a block comment\n*/\n")
             write("docs/local-link.md", "[Local](./local.md)\n")
             (repo / "docs/dir/a.md").unlink()
             git("add", "-A")
@@ -1185,22 +1178,21 @@ class Validator:
             for args in (("--base", "main"), ()):
                 result = run([sys.executable, str(script), *args], cwd=repo, env=context)
                 expect_fail(result, f"docs check on drift {args}")
-                for expected in ("src/new.ts:2:", "tests/new.test.ts:1:", "AUTH-9", "docs/guide.md:1:",
+                for expected in ("tests/new.test.ts:1:", "AUTH-9", "docs/guide.md:1:",
                                  "./missing.md", "docs/changes/sign-out.md", "docs/changes/fenced.md",
-                                 "src/inc.ts:2:", 'src/we"ird.ts:1:', "src/u.py:2:",
+                                 "tests/inc.test.ts:2:", 'tests/we"ird.test.ts:1:',
                                  "docs/index.md:1: links to ./runbook.md", "docs/ops/runbook.md:7: broken link",
-                                 "src/two.ts:4:", 'src/文"x.ts:1:', "docs/index2.md:1: links to ./dir/",
-                                 "docs/local-link.md:1: broken link", "src/tpl.ts:5:", "cites AUTH-8",
+                                 "tests/two.test.ts:4:", 'tests/文"x.test.ts:1:', "docs/index2.md:1: links to ./dir/",
+                                 "docs/local-link.md:1: broken link", "cites AUTH-8",
                                  "broken link ./missing two.md", "broken link ./guide(v3).md",
-                                 "broken link ./titled-missing.md", "src/gen.sh:4:", "src/fn.sql:3:", "src/fn.sql:5:",
-                                 "src/gen.sh:11:", "src/gen.sh:13:", "polls/tests.py:2: cites AUTH-99",
-                                 "broken link ./after-missing.md", "tests/new.test.ts:4: AUTH-1 in a comment"):
+                                 "broken link ./titled-missing.md", "polls/tests.py:2: cites AUTH-99",
+                                 "broken link ./after-missing.md"):
                     if expected not in result.stdout:
                         raise CheckError(f"docs check {args} missed {expected!r}:\n{result.stdout}")
-                for unexpected in ("src/old.ts", "new.ts:3:", "nope.md", "KID-12", "UTF-8", "src/u.py:1:",
-                                   "src/u.py:3:", "src/inc.ts:1:", "src/two.ts:1:", "src/tpl.ts:2:",
+                for unexpected in ("src/old.ts", "src/new.ts", "nope.md", "KID-12", "UTF-8",
+                                   "tests/inc.test.ts:1:", "tests/two.test.ts:1:",
                                    "broken link ../", "guide(v2", "broken link ./guide(v3\n", "hidden-missing",
-                                   "src/gen.sh:2:", "src/gen.sh:6:", "src/gen.sh:9:", "never-there", "./User", "broken link This"):
+                                   "never-there", "./User", "broken link This"):
                     if unexpected in result.stdout:
                         raise CheckError(f"docs check {args} flagged {unexpected!r}:\n{result.stdout}")
             zero = check("--base", "0" * 40)
@@ -1225,7 +1217,9 @@ class Validator:
             write("src/plan.ts", "// Stage 3 builds this\n")
             everything = check("--all")
             expect_fail(everything, "docs check --all on a repository with debt")
-            for expected in ("src/old.ts:1:", "docs/architecture.md:1:", "docs/architecture.md:3:",
+            if "src/old.ts" in everything.stdout:
+                raise CheckError(f"docs check --all flagged an ID in a source comment:\n{everything.stdout}")
+            for expected in ("docs/architecture.md:1:", "docs/architecture.md:3:",
                              "src/plan.ts:1:", "docs/context.md: warning:", "AGENTS.md:3: unfilled placeholder"):
                 if expected not in everything.stdout:
                     raise CheckError(f"docs check --all missed {expected!r}:\n{everything.stdout}")
@@ -1249,12 +1243,12 @@ class Validator:
 
             fresh = Path(temp) / "fresh"
             (fresh / "docs/specs").mkdir(parents=True)
-            (fresh / "src").mkdir()
+            (fresh / "tests").mkdir()
             (fresh / "docs/specs/auth.md").write_text("### AUTH-1: Sign in\n", encoding="utf-8")
-            (fresh / "src/a.ts").write_text("// AUTH-1\n", encoding="utf-8")
+            (fresh / "tests/a.test.ts").write_text("test('AUTH-5 x', () => {})\n", encoding="utf-8")
             expect_ok(run(["git", "init", "-q", "-b", "main"], cwd=fresh), "fresh repo")
             unborn = run([sys.executable, str(script)], cwd=fresh)
-            if unborn.returncode != 1 or "src/a.ts:1:" not in unborn.stdout:
+            if unborn.returncode != 1 or "tests/a.test.ts:1:" not in unborn.stdout:
                 raise CheckError(f"docs check before the first commit: {unborn.returncode} {unborn.stdout}{unborn.stderr}")
 
             git("checkout", "-q", "-B", "pushes", "main")

@@ -36,10 +36,6 @@ CODE_EXTENSIONS = {
     ".cc", ".cpp", ".hpp", ".cs", ".php", ".ex", ".exs", ".sql", ".sh", ".bash", ".zsh", ".lua",
     ".css", ".scss", ".yml", ".yaml", ".toml",
 }
-HASH_COMMENTS = {".py", ".rb", ".ex", ".exs", ".sh", ".bash", ".zsh", ".yml", ".yaml", ".toml"}
-HTML_COMMENTS = {".vue", ".svelte", ".astro"}
-SHELL = {".sh", ".bash", ".zsh"}
-HEREDOC = re.compile(r"<<(-?)[ \t]*(?:'([^'\n]+)'|\"([^\"\n]+)\"|([^\s;&|<>()'\"]+))")
 SKIP_PREFIXES = (".agents/", ".sdlc-kit-base/", "node_modules/", "vendor/")
 SKIP_NAMES = {".sdlc-kit-manifest.json", ".sdlc-kit-version"}
 
@@ -129,88 +125,6 @@ def id_pattern(ids: set[str]) -> re.Pattern[str] | None:
     if not areas:
         return None
     return re.compile(r"(?<![A-Za-z0-9_-])((?:" + "|".join(areas) + r")-\d+)(?![A-Za-z0-9_])")
-
-
-def comment_syntax(suffix: str) -> tuple[tuple[str, ...], tuple[tuple[str, str], ...], str, tuple[str, ...]]:
-    """Line markers, block delimiters, quote characters, and multiline quotes for one language."""
-    if suffix in HASH_COMMENTS:
-        return ("#",), (), "'\"", ('"""', "'''") if suffix == ".py" else ()
-    if suffix == ".lua":
-        return ("--",), (("--[[", "]]"),), "'\"", ()
-    if suffix == ".sql":
-        return ("--",), (("/*", "*/"),), "'\"", ()
-    if suffix in (".css",):
-        return (), (("/*", "*/"),), "'\"", ()
-    blocks = (("/*", "*/"), ("<!--", "-->")) if suffix in HTML_COMMENTS else (("/*", "*/"),)
-    return ("//",), blocks, "'\"", ("`",)
-
-
-def comment_lines(text: str, suffix: str) -> list[str]:
-    """The comment text on each line of a source file, tracking strings and block comments.
-
-    SQL dollar quotes stay code: they almost always hold a function body, whose comments count.
-    """
-    line_markers, blocks, quotes, multiline = comment_syntax(suffix)
-    out = [""] * (text.count("\n") + 1)
-    line, index, size = 0, 0, len(text)
-    state: tuple[str, str] | None = None
-    heredocs: list[tuple[str, bool]] = []
-    while index < size:
-        char = text[index]
-        if char == "\n":
-            if state and state[0] == "quote":
-                state = None
-            line, index = line + 1, index + 1
-            while state is None and heredocs:
-                # A here-document's body is literal text up to its terminator line.
-                tag, strip_tabs = heredocs.pop(0)
-                while index < size:
-                    stop = text.find("\n", index)
-                    stop = size if stop < 0 else stop
-                    body = text[index:stop]
-                    index = stop + 1
-                    line += 1
-                    if (body.lstrip("\t") if strip_tabs else body) == tag:
-                        break
-        elif state is None and suffix in SHELL and text.startswith("<<<", index):
-            index += 3
-        elif state is None and suffix in SHELL and HEREDOC.match(text, index):
-            match = HEREDOC.match(text, index)
-            tag = match.group(2) or match.group(3) or match.group(4).replace("\\", "")
-            heredocs.append((tag, match.group(1) == "-"))
-            index = match.end()
-        elif state is None:
-            block = next((pair for pair in blocks if text.startswith(pair[0], index)), None)
-            marker = next((mark for mark in line_markers if text.startswith(mark, index)), None)
-            opener = next((quote for quote in multiline if text.startswith(quote, index)), None)
-            if block:
-                state, index = ("block", block[1]), index + len(block[0])
-            elif marker:
-                stop = text.find("\n", index)
-                stop = size if stop < 0 else stop
-                out[line] += text[index:stop]
-                index = stop
-            elif opener:
-                state, index = ("multiline", opener), index + len(opener)
-            elif char in quotes:
-                state, index = ("quote", char), index + 1
-            else:
-                index += 1
-        elif state[0] == "block":
-            if text.startswith(state[1], index):
-                state, index = None, index + len(state[1])
-            else:
-                out[line] += char
-                index += 1
-        elif char == "\\":
-            if text.startswith("\n", index + 1):
-                line += 1
-            index += 2
-        elif text.startswith(state[1], index):
-            state, index = None, index + len(state[1])
-        else:
-            index += 1
-    return out
 
 
 def prose_lines(text: str, keep_inline: bool = False) -> list[str]:
@@ -409,17 +323,13 @@ def check(report: Report, base: str | None, direct: bool = False) -> None:
         lines = text.split("\n")
         new = added.get(path, set())
         suffix = Path(path).suffix.lower()
-        if pattern and is_code(path) and new and pattern.search(text):
-            comments = comment_lines(text, suffix)
+        if pattern and is_code(path) and is_test(path) and new and pattern.search(text):
             for number in sorted(new):
                 if number > len(lines):
                     continue
-                for identifier in pattern.findall(comments[number - 1]):
-                    report.problem(path, number, f"{identifier} in a comment; requirement IDs belong in test names")
-                if is_test(path):
-                    for identifier in pattern.findall(lines[number - 1]):
-                        if identifier not in ids:
-                            report.problem(path, number, f"cites {identifier}, which no spec defines")
+                for identifier in pattern.findall(lines[number - 1]):
+                    if identifier not in ids:
+                        report.problem(path, number, f"cites {identifier}, which no spec defines")
         if removed_pattern and is_test(path) and removed_pattern.search(text):
             for number, line in enumerate(lines, 1):
                 for identifier in sorted(set(removed_pattern.findall(line))):

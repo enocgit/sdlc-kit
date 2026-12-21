@@ -42,11 +42,12 @@ These hold in every task. Everything else in this file is a default the team may
 
 Before any PR or commit to the default branch, unless the developer waives it for that change,
 delegate a review, unasked, to a context that did not write the change: a subagent or a headless
-agent CLI (`codex exec`, `claude -p`, `pi -p`), on a different model when one is available. It
-loads `code-review`, and `security-review` when the change is sensitive; it judges sensitivity
-itself. Give it the diff, the proposal if there is one, and the raw check output,
-never your summary. Fix required findings and send the new diff. The PR names the reviewer, its
-model, and the verdict, or says the developer waived review. The PR body fills
+agent CLI (`codex exec`, `claude -p`, `pi -p`), on a frontier model (GPT-6.x, Claude Opus or Sonnet
+class), never a fast or flash tier; prefer a different model from the author's when one
+qualifies. It loads `code-review`, and `security-review` when the change is sensitive; it judges
+sensitivity itself. Give it the diff, the proposal if there is one, and the raw check output, never
+your summary. Fix required findings and send the new diff. The PR names the reviewer, its model,
+and the verdict, or says the developer waived review. The PR body fills
 `.github/pull_request_template.md`.
 
 ## Where things live

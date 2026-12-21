@@ -28,7 +28,9 @@ Block a change that introduces a defect, weakens an invariant, or makes the stru
 ## Walk the change
 
 1. **Correctness.** Does it do what the spec and acceptance criteria say? Edge cases: empty, null,
-   boundaries, concurrency, failure paths. Do the tests prove behavior rather than implementation,
+   boundaries, concurrency, failure paths. Code that filters, redacts, parses, or escapes outside
+   input: run it on hostile inputs (quotes, escapes, nesting, oversized values, unusual keys) and
+   report what gets through. Do the tests prove behavior rather than implementation,
    and would they fail on a regression? Is each test at the layer `docs/test-strategy.md` assigns?
 2. **Simplicity.** Is there a smaller design: reuse of an existing helper, the standard library, or
    an installed dependency; fewer branches, modes, or layers? A refactor that moves complexity
