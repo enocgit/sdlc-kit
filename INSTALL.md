@@ -211,7 +211,7 @@ The installer copies these skills to the configured `SKILLS_DIR`. It does not us
 | `grilling` | mattpocock/skills (maintained adaptation) | Planning, when a request leaves decisions open |
 | `frontend-design` | anthropics/skills (pinned snapshot) | Building UI |
 | `code-review` | sdlc kit | The reviewer, before every PR |
-| `security-review` | sdlc kit | Plan and review of trust-boundary changes |
+| `security-review` | sdlc kit | Review of trust-boundary changes before they ship |
 | `address-review` | sdlc kit | Manual: triage review comments on an open PR |
 | `unslop` | Cursor pstack (maintained adaptation) | Applied to human-facing prose |
 

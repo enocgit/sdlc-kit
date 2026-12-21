@@ -12,6 +12,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project aim
   or flash tier.
 - `code-review` runs code that filters, redacts, parses, or escapes outside input against hostile
   inputs and reports what gets through.
+- `security-review` runs before a trust-boundary change ships, not on its plan; the proposal still
+  names the threat the change opens.
+- `docs/contracts/README.md` is created with the first frozen contract instead of being assumed.
 
 ### Removed
 

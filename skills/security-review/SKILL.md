@@ -3,7 +3,7 @@ name: security-review
 description: >
   Structured security review of a change that moves a trust boundary: walks the boundary by
   weakness class, traces hostile input to sinks, and reports findings and resolutions for the PR.
-  Required before a sensitive change ships; also used on a plan that changes a trust boundary.
+  Required before a sensitive change ships.
 ---
 
 # security-review
@@ -14,7 +14,7 @@ Review-only: findings go to the author; this pass does not edit code.
 
 - Read `docs/threat-model.md`: its trust boundaries and controls are the baseline you check against.
 - Read the change: the diff against the target branch, including tests, docs, config, and lockfile
-  changes; or, for a plan, the change proposal.
+  changes, and the change proposal if there is one.
 - Note the exposure from `docs/context.md` → Lifecycle: who can reach this today, and with what data.
 
 ## Walk the boundary
@@ -47,11 +47,11 @@ Rate each finding against current exposure, not worst case:
 
 ## Report
 
-Return the report to the author, who puts it in the PR, or in the proposal for a plan. Check that
-the change updates the trust-boundary table in `docs/threat-model.md` for the boundary it moves.
+Return the report to the author, who puts it in the PR. Check that the change updates the
+trust-boundary table in `docs/threat-model.md` for the boundary it moves.
 
 ```markdown
-**Security review** of {PR, branch, or proposal} at {commit}
+**Security review** of {PR or branch} at {commit}
 
 - **Reviewed:** {boundaries and files covered}; **not reviewed:** {and why, or "nothing"}
 

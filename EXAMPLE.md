@@ -24,9 +24,9 @@ recommended answer, and settles partial payments, failed callbacks, and refunds.
 
 The agent writes `docs/changes/rent-payment.md`: the spec delta adds `PAY-1` to `PAY-4`, five
 acceptance criteria, the provider ADR, and the frozen `api/openapi.yaml` slice the mobile client
-needs. Payments move a trust boundary, so the proposal names the threat it opens and
-`security-review` runs on it. The proposal lists three slices: the payment record and provider
-client, the webhook handler, and the payment screen.
+needs. Payments move a trust boundary, so the proposal names the threat it opens. The proposal
+lists three slices: the payment record and provider client, the webhook handler, and the payment
+screen.
 
 **Gate:** the developer approves the plan.
 

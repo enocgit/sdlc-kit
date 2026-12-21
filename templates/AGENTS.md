@@ -57,7 +57,8 @@ and the verdict, or says the developer waived review. The PR body fills
 - `docs/adr/`: hard-to-reverse decisions. `docs/architecture.md`: current system shape only.
 - `docs/threat-model.md`: current trust boundaries and their controls.
 - `docs/test-strategy.md`: which layer tests what, how tests run, and the Local run.
-- Contracts live in code; `docs/contracts/README.md` indexes the frozen ones.
+- Contracts live in code; a frozen one is indexed in `docs/contracts/README.md`, created with the
+  first.
 
 ## Writing
 

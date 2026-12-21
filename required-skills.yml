@@ -51,10 +51,9 @@ skills:
   - name: security-review
     kind: local
     sourcePath: skills/security-review
-    use: plan,review
+    use: review
     note: >-
-      required for trust-boundary changes, on the plan and on the
-      implementation — not agent discretion
+      required before a trust-boundary change ships — not agent discretion
 
   # --- maintained adaptations of third-party work ---
   # Each SKILL.md header names its upstream; the upstream license ships inside
