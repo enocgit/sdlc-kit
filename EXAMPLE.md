@@ -22,6 +22,10 @@ protected `main`, it lands through a PR.
 The user says, "Tenants should pay rent online." `grilling` asks in rounds, each question with a
 recommended answer, and settles partial payments, failed callbacks, and refunds.
 
+Tenants currently ask staff to confirm that their rent arrived. The team wants tenants to
+confirm payment themselves. After the first full billing cycle, staff will compare the number
+of confirmation requests per 100 successful payments with the previous cycle.
+
 The agent writes `docs/changes/rent-payment.md`: the spec delta adds `PAY-1` to `PAY-4`, five
 acceptance criteria, the provider ADR, and the frozen `api/openapi.yaml` slice the mobile client
 needs. Payments move a trust boundary, so the proposal names the threat it opens. The proposal
@@ -50,7 +54,8 @@ round on the new diff approves.
 ## PR and merge
 
 The agent pushes and opens the PR. "Where to look" points at the signature check and the idempotency
-key; the proof table maps each criterion to its test and names the reviewer and its model. It
-reports the PR link. The team's protected `main` needs a person to merge, after CI passes. The
-payment-screen PR, which completes the change, says what the sandbox payment showed and deletes the
-proposal.
+key. The proof table links each criterion to its test. The review line names the reviewer,
+model, verdict, and reviewed commit. The agent reports the PR link. The team's protected
+`main` needs a person to merge after CI passes. The payment-screen PR completes the change,
+reports what the sandbox payment showed, and deletes the proposal. Its summary keeps the
+billing-cycle comparison so the team can check the outcome after release.

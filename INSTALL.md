@@ -212,7 +212,7 @@ The installer copies these skills to the configured `SKILLS_DIR`. It does not us
 | `frontend-design` | anthropics/skills (pinned snapshot) | Building UI |
 | `code-review` | sdlc kit | The reviewer, before every PR |
 | `security-review` | sdlc kit | Review of trust-boundary changes before they ship |
-| `address-review` | sdlc kit | Manual: triage review comments on an open PR |
+| `address-review` | sdlc kit | Manual: triage PR comments and report fixes since review |
 | `unslop` | Cursor pstack (maintained adaptation) | Applied to human-facing prose |
 
 Browser checks while building use the harness's browser tool. If yours has none, install Anthropic's
@@ -265,6 +265,21 @@ lines and files a change does not touch never block it, except links to files it
 citing IDs it removes from `docs/specs/`; `--all` lists everything.
 Locally it compares against `origin/HEAD`, `init.defaultBranch`, `main`, or `master`, whichever it
 finds first; when it finds none it stops and asks for `--base <branch>`.
+
+Opening, editing, reopening or pushing to a PR also checks its description. The docs check
+warns if the review is missing, later commits lack an acknowledgement or the evidence table
+still has blanks or placeholders. These warnings do not fail the check.
+Upgrades preserve existing workflows. To enable the warnings after an upgrade, copy the
+`pull_request` event types and the `--pr-event "$GITHUB_EVENT_PATH"` argument from
+`templates/github/workflows/docs-check.yml` into your docs workflow.
+
+Keep the template labels. Start the review line with the full reviewed commit SHA followed by
+the reviewer, model and verdict. For an explicit developer waiver, write only `Developer waiver`
+after the label. After each push, start the `Since review` line with the full new head SHA,
+summarize the edits and link the comparison on that line. Use an absolute URL ending in
+`/compare/<reviewed>...<head>` or `/compare/<reviewed>..<head>` with both full SHAs.
+The check matches the range and looks for summary text. It cannot verify the review, waiver,
+link destination or results. Acknowledging edits does not replace required review.
 
 Set the test layers and tools in `docs/test-strategy.md`. Use the platform's end-to-end runner, such
 as Playwright for web or Maestro for mobile.

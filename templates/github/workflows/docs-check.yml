@@ -8,6 +8,7 @@ name: Docs check
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
     branches: [main]
 
@@ -37,7 +38,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           if [ "$EVENT" = pull_request ]; then
-            python3 .github/scripts/check-docs.py --base "$BASE"
+            python3 .github/scripts/check-docs.py --base "$BASE" --pr-event "$GITHUB_EVENT_PATH"
           else
             # A force-push leaves the replaced commit outside the fetched history. When it cannot be
             # fetched, check the pushed commit alone.

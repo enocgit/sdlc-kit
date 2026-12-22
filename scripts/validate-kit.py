@@ -311,8 +311,8 @@ class Validator:
                 "Before any PR or commit to the default branch, unless the developer waives it for that change,\ndelegate a review, unasked, to a context that did not write the change",
                 "(`codex exec`, `claude -p`, `pi -p`), on a frontier model (GPT-6.x, Claude Opus or Sonnet class), never a fast or flash tier;",
                 "never your summary",
-                "The PR names the reviewer, its\nmodel, and the verdict, or says the developer waived review.",
-                "The PR body fills\n`.github/pull_request_template.md`.",
+                "Name the reviewer, model, verdict, and reviewed commit, or record the developer's waiver.",
+                "Fill `.github/pull_request_template.md`.",
                 "unless the developer waives it\n  for that change. Writes to the default branch, issues, or a new remote ask first.",
             ),
             "skills/bootstrap/SKILL.md": (
@@ -1149,6 +1149,70 @@ class Validator:
             if clean.stdout.strip() or clean.stderr.strip():
                 raise CheckError(f"docs check printed output on a clean branch: {clean.stdout}{clean.stderr}")
 
+            # Replay PR edits and pushes against the same clean checkout. The
+            # checkout may be a merge commit, so the event supplies the head.
+            old, head, later = ("a" * 40, "b" * 40, "c" * 40)
+            event = Path(temp) / "event.json"
+
+            def proof(body: str | None, *warnings: str, sha: str = head) -> None:
+                event.write_text(json.dumps({"pull_request": {"body": body, "head": {"sha": sha}}}))
+                result = check("--base", "main", "--pr-event", str(event))
+                expect_ok(result, "PR proof warnings must be advisory")
+                lines = result.stdout.splitlines()
+                if len(lines) != len(warnings) or any(
+                    not any(line.startswith("::warning::" + prefix) for line in lines) for prefix in warnings
+                ):
+                    raise CheckError(f"expected PR warnings {warnings}, got {lines}")
+
+            review = f"- **Review:** {old} Reviewer, model, approved"
+            update = f"\n- **Since review:** {head} Fixed retries [diff](https://example.org/compare/{old}...{head})"
+            proof(None, "Review")
+            proof((script.parents[1] / "pull_request_template.md").read_text(), "Review", "Evidence")
+            proof("<!-- " + review + " -->\n```\n" + review + "\n```\n::error::untrusted", "Review")
+            proof("- **Review:** Developer waiver")
+            proof("    - **Review:** Developer waiver", "Review")
+            proof("\t- **Review:** Developer waiver\n\n" + review, "Changes")
+            proof("- **Review:** No developer waiver", "Review")
+            table = "\n| Criterion | Evidence |\n| --- | --- |\n"
+            proof("- **Review:** Developer waiver" + table + "| A-1 |  |", "Evidence")
+            proof("- **Review:** Developer waiver\n| Name | Value |\n| --- | --- |\n| x | |")
+            proof("- **Review:** unknown" + table + "| A-1 | {result or observation, or what's unverified and why} |", "Review", "Evidence")
+            proof(review, "Changes")
+            proof(review, sha=old)
+            proof(review + update)
+            proof(review + update.replace("Fixed retries", "Pending."), "Changes")
+            proof(review + update.replace("Fixed retries", ""), "Changes")
+            proof(review + update.replace("Fixed retries [diff]", "[Fixed retries]"))
+            proof(review + f"\n- **Since review:** {head} pending", "Changes")
+            proof(review + f"\n- **Since review:** {head} Fixed retries", "Changes")
+            proof(review + update.replace("..." + head, "..." + later), "Changes")
+            proof(review + update.replace(old + "...", later + "..."), "Changes")
+            proof(review + update.replace("...", ".."))
+            proof(review + update.replace("https://example.org", "https://example.org?next="), "Changes")
+            proof(review + f"\n- **Since review:** {head} Fixed retries https://example.org/compare/{old}...{head}")
+            proof(review + update, "Changes", sha=later)
+            proof(review + f"\n- **Since review:** {head}", "Changes")
+            proof(review + update + table + "| A-1 | verified |")
+            proof(review + update + table, "Evidence")
+            proof(review + update + table + "| A-1 | verified |\n| A-2 | |", "Evidence")
+            proof(review + update + table + "| | verified |", "Evidence")
+            proof(review + update + table + "| {ID} | verified |", "Evidence")
+            proof(review + update + table + "| A {ID} | verified |", "Evidence")
+            placeholder = "{result or observation, or what's unverified and why}"
+            proof(review + update + table + f"| A | [test](a) {placeholder} |", "Evidence")
+            proof(review + update + table + r"| A \| B |  |", "Evidence")
+            proof(review + update + table + r"| A \| B | passed |")
+            proof(review + update + table + "| A | passed |\n## Notes")
+            proof(review + update + table + "| A | passed |\n" + table + "| B | |", "Evidence")
+            proof(review + update + "\nCriterion | Evidence\n--- | ---\n{ID} | passed", "Evidence")
+            proof(review + update + "\nCriterion | Evidence\n--- | ---\n#123 | passed")
+            proof(review + update + f"\nCriterion | Evidence\n--- | ---\nA | done\n#123 | {placeholder}", "Evidence")
+            event.write_text("{")
+            damaged = check("--base", "main", "--pr-event", str(event))
+            expect_ok(damaged, "unreadable proof must stay advisory")
+            if not damaged.stdout.startswith("::warning::Could not"):
+                raise CheckError("missing warning for malformed PR payload")
+
             git("checkout", "-qb", "change")
             write("src/new.ts", "export const a = 1\n// handles AUTH-2 for the session\nexport const b = `AUTH-2`\n")
             write("tests/new.test.ts", "test('AUTH-9 does a thing', () => {})\ntest('UTF-8 KID-12 ok', () => {})\n"
@@ -1175,7 +1239,8 @@ class Validator:
             context = {"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "diff.interHunkContext",
                        "GIT_CONFIG_VALUE_0": "10", "GIT_CONFIG_KEY_1": "diff.suppressBlankEmpty",
                        "GIT_CONFIG_VALUE_1": "true"}
-            for args in (("--base", "main"), ()):
+            event.write_text(json.dumps({"pull_request": {"body": "", "head": {"sha": head}}}))
+            for args in (("--base", "main", "--pr-event", str(event)), ()):
                 result = run([sys.executable, str(script), *args], cwd=repo, env=context)
                 expect_fail(result, f"docs check on drift {args}")
                 for expected in ("tests/new.test.ts:1:", "AUTH-9", "docs/guide.md:1:",

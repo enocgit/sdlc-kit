@@ -32,7 +32,9 @@ decision, a sensitive or contract change, a new issue, and a merge still ask the
    - **False positive:** no code change; reply with the reason and the doc or code that settles it.
    - **Out of scope:** propose an issue and ask before creating it.
    - **Nit:** fix it if trivial, otherwise say no briefly.
-4. **Push and reply** ("fixed in `<sha>`", refutations, issue proposals). Replies are short and
-   cite the product's docs, not this workflow. Never resolve others' threads or merge.
+4. **Push and reply** ("fixed in `<sha>`", refutations, issue proposals). After a push, update
+   the PR's proof section if authorized, otherwise include the update in the reply. Keep the
+   reviewed commit distinct from later fixes. Keep replies short and cite the product's docs.
+   Never resolve others' threads or merge.
 5. **Report** only the sections with entries: Fixed (comment → commit and test), Refuted, Proposed
    issues, Needs your decision.

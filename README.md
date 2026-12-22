@@ -64,14 +64,16 @@ proven able to fail. It leaves step-by-step procedure to the agent and the harne
 1. **Plan** (features that span more than one PR or leave decisions open, and changes to a
    contract, trust boundary, or decision): `grilling` settles
    open questions, and the agent writes a change proposal with its spec delta and acceptance
-   criteria. **Gate:** you approve the plan.
+   criteria. If the benefit depends on real use, the proposal says how to check it after
+   release. **Gate:** you approve the plan.
 2. **Build:** a failing test first for behavior (copy, styling, and layout need none), then the
    code, the check command, a look at the running product for a change a user can see, and the spec
    update. Smaller features, bug fixes, and chores start here.
 3. **Review** in a context that did not write the change, on a frontier model
    (GPT-6.x, Claude Opus or Sonnet class; never a fast or flash tier), before the PR opens, unless you waive it for that change.
-4. **PR** with a "Where to look" section and a criterion-to-test proof table. Who merges is the
-   project's call; protect the branch to require a person.
+4. **PR** shows where to look, which commit was reviewed or whether you waived review, and
+   the evidence for each criterion. Later edits link back to the reviewed version.
+   The project decides who merges. Protect the branch to require a person.
 
 **Six rules hold in every project:** review runs in a fresh context unless the developer waives it; trust-boundary changes get a
 security review; implementation never drifts from a frozen contract; behavior ships with tests and
@@ -79,8 +81,7 @@ each check is proven able to fail; the spec states what shipped; no secrets in t
 `AGENTS.md`.
 
 **What you read instead of the code:** `docs/specs/` states current behavior with requirement IDs
-that tests cite; each PR lists the hunks worth reading and the test proving each acceptance
-criterion.
+that tests cite. Each PR points to the hunks worth reading and identifies any gaps in verification.
 
 ## Existing projects
 
