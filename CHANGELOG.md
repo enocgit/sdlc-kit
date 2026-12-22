@@ -6,12 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project aim
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- The docs check warns on PRs with missing review details, unacknowledged commits or
+  unfinished evidence rows. These warnings never block merging. Upgrades preserve existing
+  workflows. Follow the [workflow update instructions](INSTALL.md#ci-and-tests) to enable
+  the warnings on an existing installation.
+
 ### Changed
 
 - Change proposals and PR summaries carry forward the planned check for user benefits that
   depend on real use.
-- The docs check warns on PRs with missing review details, unacknowledged commits or
-  unfinished evidence rows. These warnings never block merging.
 - PR summaries identify the reviewed commit, link to later edits, and show gaps in verification.
 - The pre-merge review runs on a frontier model (GPT-6.x, Claude Opus or Sonnet class), never a fast
   or flash tier.
