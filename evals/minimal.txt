@@ -1,0 +1,3 @@
+Get developer approval before changing contracts, trust boundaries or unresolved product decisions.
+Prove a behavior fix with a failing test first, then run the project check. Keep specs accurate.
+Require independent review before a PR unless the developer waives it. Report evidence and gaps.

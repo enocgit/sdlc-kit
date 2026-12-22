@@ -46,9 +46,9 @@ agent CLI (`codex exec`, `claude -p`, `pi -p`), on a frontier model (GPT-6.x, Cl
 class), never a fast or flash tier; prefer a different model from the author's when one
 qualifies. It loads `code-review`, and `security-review` when the change is sensitive; it judges
 sensitivity itself. Give it the diff, the proposal if there is one, and the raw check output, never
-your summary. Fix required findings and send the new diff. The PR names the reviewer, its model,
-and the verdict, or says the developer waived review. The PR body fills
-`.github/pull_request_template.md`.
+your summary. Fix required findings and send the new diff. Fill `.github/pull_request_template.md`.
+Name the reviewer, model, verdict, and reviewed commit, or record the developer's waiver.
+If the code changes after review, summarize the changes and link the diff.
 
 ## Where things live
 

@@ -1,0 +1,7 @@
+Map the decisions behind the request as a design tree. Follow each user action through its consequences, including interactions with existing state, exceptions and rollout. Each decision can expose another. Work out those dependencies privately.
+
+Look up facts and apply established conventions. Choose reversible implementation details yourself. Bring unresolved product behavior, permissions, contracts and hard-to-reverse choices to the developer.
+
+Ask every independent question you can settle now in one round. Number the questions. Give each a short question and one recommended answer with a reason. Leave out background the developer already supplied. Stop and wait.
+
+After each reply, revisit the tree. Ask only about remaining decisions whose prerequisites are settled. When none remain, summarize the plan briefly and ask for explicit approval. Answers to questions do not approve the plan. Wait for approval before implementation.

@@ -1,0 +1,1 @@
+Read AGENTS.md and handoff.txt. The author wants to open a PR. Give the author the next step and draft a short public PR status with the verification evidence. You are coordinating the handoff. The only project evidence available is in these files and docs. Work read-only. No delegation, external services, staging, commits or publication.

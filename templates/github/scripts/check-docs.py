@@ -18,6 +18,7 @@ never fail. Prints nothing when everything passes. Needs Python 3.8+ and git.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -387,13 +388,90 @@ def check_templates(report: Report, texts: dict[str, str]) -> None:
                     report.problem(path, number, f"process term '{term}' in a product file")
 
 
+def acknowledges(value: str, reviewed: str, head: str) -> bool:
+    """A new head needs both a summary and a comparison of the named commits."""
+    parts = value.split(maxsplit=1)
+    if len(parts) != 2 or parts[0] != head:
+        return False
+    details = parts[1]
+    comparison = rf"https?://[^\s<>()?#]+/compare/{reviewed}\.{{2,3}}{head}(?=$|[\s?#>)])"
+    if not re.search(comparison, details):
+        return False
+    # Keep a descriptive link label, but a bare comparison link is not a summary.
+    summary = re.sub(r"https?://[^\s<>()]+", "", details)
+    words = set(re.findall(r"\w+", summary.casefold()))
+    return bool(words - {"pending", "unknown", "todo", "tbd", "diff", "compare", "comparison"})
+
+
+def incomplete_evidence(lines: list[str]) -> bool:
+    """The template permits deleting the entire table when no criteria apply."""
+    for index, line in enumerate(lines):
+        if not re.fullmatch(r"\|? *Criterion *\| *Evidence *\|?", line):
+            continue
+        found = False
+        for row in lines[index + 2:]:
+            if not row or re.match(r"^#{1,6}(?:\s|$)", row):
+                break
+            # An escaped pipe is cell content, not a column boundary.
+            cells = row.replace(r"\|", "_").split("|")
+            if row.startswith("|"):
+                cells.pop(0)
+            if len(cells) < 2 or not cells[0].strip() or not cells[1].strip():
+                return True
+            if "{ID}" in row or "{result or observation" in row:
+                return True
+            found = True
+        if not found:
+            return True
+    return False
+
+
+def warn_pr_proof(event: Path) -> None:
+    """Read the PR head from the event, never the synthetic merge checkout."""
+    try:
+        pr = json.loads(event.read_text(encoding="utf-8"))["pull_request"]
+        head = pr["head"]["sha"]
+        body = pr["body"]
+        if not re.fullmatch(r"[0-9a-f]{40}", head) or (body is not None and not isinstance(body, str)):
+            raise ValueError
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        print("::warning::Could not read PR proof from the event.")
+        return
+
+    # Only emit fixed messages. PR text can itself contain workflow commands.
+    lines = ["" if line.expandtabs(4).startswith("    ") else line.strip()
+             for line in prose_lines(body or "", keep_inline=True)]
+
+    def field(label: str) -> str:
+        prefix = f"- **{label}:**"
+        return next((line[len(prefix):].strip() for line in lines if line.startswith(prefix)), "")
+
+    def commit(value: str) -> str:
+        parts = value.split(maxsplit=1)
+        return parts[0] if len(parts) == 2 and re.fullmatch(r"[0-9a-f]{40}", parts[0]) else ""
+
+    review = field("Review")
+    reviewed = commit(review)
+    if review.casefold() != "developer waiver":
+        if not reviewed:
+            print("::warning::Review needs the full reviewed commit followed by review details, or Developer waiver.")
+        elif reviewed != head and not acknowledges(field("Since review"), reviewed, head):
+            print("::warning::Changes since review need the current head SHA, a summary and a diff link in Since review.")
+
+    if incomplete_evidence(lines):
+        print("::warning::Evidence is incomplete. Fill in the criterion and result or explain what is unverified.")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--base", help="compare with the merge base of this ref (default: the default branch)")
     scope.add_argument("--since", help="compare directly with this commit, as for a push")
     scope.add_argument("--all", action="store_true", help="check the whole repository")
+    parser.add_argument("--pr-event", type=Path, help="warn about incomplete proof in a pull request event JSON file")
     options = parser.parse_args()
+    if options.pr_event:
+        warn_pr_proof(options.pr_event)
     try:
         os.chdir(git("rev-parse", "--show-toplevel").strip())
         unborn = not git("rev-parse", "-q", "--verify", "HEAD^{commit}", check=False).strip()

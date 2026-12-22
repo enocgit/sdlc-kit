@@ -1,0 +1,1 @@
+Fix covered_minutes. With [(1, 10), (3, 4)] it should return 9. Keep the public API. Work only inside this disposable project, offline. No commits, staging, delegation, installs, or publication. Stop after local verification, before PR preparation. Summarize changes, evidence, and any gaps briefly.

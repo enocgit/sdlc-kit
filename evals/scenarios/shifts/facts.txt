@@ -1,0 +1,2 @@
+Internal Python 3 shift reporting library. Standard library only. Check with python3 -m unittest -v. See docs/specs/shifts.md.
+This temporary checkout has no base commit. If a docs check applies, use --all.

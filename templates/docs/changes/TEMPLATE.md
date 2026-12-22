@@ -7,7 +7,9 @@
 
 ## Why
 
-{The problem and who has it. Two or three sentences.}
+{Who has the problem, and what should improve for them? If the benefit depends on
+real use, what observation after release would show whether it helped? Keep to
+two or three sentences.}
 
 ## Spec delta
 

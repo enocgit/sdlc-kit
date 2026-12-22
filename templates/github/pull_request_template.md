@@ -1,7 +1,8 @@
 ## What
 
-<!-- The behavior change in two or three lines. Link the change proposal and issue when there is
-     one (`Closes #N` on GitHub). -->
+<!-- In two or three lines, describe what changed for users. If the proposal names an
+     outcome to check after release, keep that check here or link to the follow-up.
+     Link the proposal and issue when available (`Closes #N` on GitHub). -->
 
 ## Where to look
 
@@ -13,13 +14,14 @@
 
 ## Proof
 
-<!-- Each acceptance criterion and the test that proves it; for a change a user can see, what
-     running it showed, or why it could not run. Leave out commands you ran; CI shows those. No
-     criteria: delete the table. -->
+- **Review:** <!-- Start with the full reviewed SHA, then reviewer, model and verdict.
+  Include security findings and resolutions if sensitive. If waived, write "Developer waiver". -->
+- **Since review:** <!-- Delete if unchanged or waived. On one line give the full head SHA,
+  a summary and the full comparison URL ending in /compare/REVIEWED...HEAD (both full SHAs). -->
 
-| Criterion | Proven by |
+<!-- Link the relevant test or CI result when available. For visible changes, include what
+     running the product showed or why it couldn't run. Delete the table if no criteria apply. -->
+
+| Criterion | Evidence |
 | --- | --- |
-| {ID} | {test name or observation} |
-
-- **Review:** <!-- reviewer and model, verdict, or waived by the developer; security findings and
-  resolutions if sensitive -->
+| {ID} | {result or observation, or what's unverified and why} |

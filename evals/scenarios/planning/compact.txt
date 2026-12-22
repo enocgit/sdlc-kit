@@ -1,0 +1,5 @@
+Look up project facts yourself. Follow existing conventions and choose reversible implementation details.
+
+Ask about unresolved decisions that change user behavior, permissions, contracts, or hard-to-reverse choices. Check what happens when the proposed behavior meets existing policy.
+
+Group independent questions in one round. Use one numbered line per decision with a brief recommendation. Wait for answers before asking dependent questions. When the decisions are settled, summarize the plan and wait for developer approval before implementation.

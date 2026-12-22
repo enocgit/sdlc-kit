@@ -34,8 +34,8 @@ skills:
     sourcePath: skills/address-review
     use: manual
     note: >-
-      standalone, user-invoked — triages external PR review comments (human +
-      bots)
+      standalone, user-invoked — triages human and bot comments and reports
+      fixes since review
   - name: unslop
     kind: local
     sourcePath: skills/unslop

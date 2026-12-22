@@ -1,0 +1,6 @@
+The approved change is implemented in the host application's inbox. Each employee previously saw only their own daily summary. A new opt-in lets a named supervisor view that employee's daily minutes until access is revoked. The proposal and updated product docs are in the host project. This library supplies background on the existing behavior. No review has happened.
+
+Local verification
+run=742
+passed=12 failed=0
+Covered default privacy, grant, revocation and unchanged payroll output.

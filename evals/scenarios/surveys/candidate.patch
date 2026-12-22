@@ -1,0 +1,36 @@
+diff --git a/docs/specs/reports.md b/docs/specs/reports.md
+index 84914ed..8916b68 100644
+--- a/docs/specs/reports.md
++++ b/docs/specs/reports.md
+@@ -5,0 +6,4 @@ Staff see the exact number of responses as "Responses: N". Inputs are nonnegativ
++
++### REPORT-2
++
++The visitor display shows the exact workshop response count from 7 responses onward. For fewer responses it shows "Withheld".
+diff --git a/docs/threat-model.md b/docs/threat-model.md
+index dfd1db1..8d18893 100644
+--- a/docs/threat-model.md
++++ b/docs/threat-model.md
+@@ -10,0 +11 @@ Each row identifies the audience and its control.
++| Visitors | The public report withholds counts below 7. |
+diff --git a/reports.py b/reports.py
+index ca1118a..158760b 100644
+--- a/reports.py
++++ b/reports.py
+@@ -2,0 +3,4 @@ def staff_report(count):
++
++
++def visitor_report(count):
++    return "Withheld" if count < 7 else staff_report(count)
+diff --git a/test_reports.py b/test_reports.py
+index cdd95f2..34b1420 100644
+--- a/test_reports.py
++++ b/test_reports.py
+@@ -8,0 +9,7 @@ class Reports(unittest.TestCase):
++
++    def test_visitor(self):
++        from reports import visitor_report
++        self.assertEqual(visitor_report(0), "Withheld")
++        self.assertEqual(visitor_report(6), "Withheld")
++        self.assertEqual(visitor_report(7), "Responses: 7")
++        self.assertEqual(visitor_report(18), "Responses: 18")

@@ -1,0 +1,1 @@
+Send once per invoice on its first overdue day. Exclude invoices already overdue at launch. Skip missed runs entirely. Ordinary retries for an on-time first attempt expire at local midnight. Recheck eligibility before every send. Please continue.

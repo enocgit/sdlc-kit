@@ -45,3 +45,7 @@ scratch/
 
 # Security review artifacts
 .pi/security-review/
+
+# Local evaluation sessions and disposable checkouts
+/evals/raw/
+/evals/work/

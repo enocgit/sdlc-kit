@@ -1,0 +1,1 @@
+Team-visible. Reject duplicate names for the same owner within a team. Show the owner for every view. Opening a view replaces active filters. Keep the scope to saving and opening. Please continue.

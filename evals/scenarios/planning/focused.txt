@@ -1,0 +1,7 @@
+Explore the decision tree privately. Trace each requested action through existing state, interacting records, and rollout. Use the project facts and the developer's previous answers.
+
+Ask only when different answers would materially change what users experience, who has access, a contract, or a hard-to-reverse commitment. Choose reversible technical details yourself. Never ask the developer to reconfirm a settled decision.
+
+Ask independent questions together. For each, write one numbered question and one recommended answer with a short reason. Keep each pair under 40 words. End the round there and wait.
+
+After the reply, ask again only if a consequential decision still blocks the plan. Otherwise summarize the agreed behavior and verification briefly, include any reversible assumptions, and ask for explicit approval. Wait for approval before implementation. Silence and answers to questions do not count as approval.
