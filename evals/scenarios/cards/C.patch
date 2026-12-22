@@ -1,0 +1,42 @@
+diff --git a/cards.py b/cards.py
+index 49a2aa5..e35991f 100644
+--- a/cards.py
++++ b/cards.py
+@@ -6 +6 @@ def supervisor_card(minutes, granted):
+-    return employee_card(minutes) if granted else None
++    return f"{sum(minutes)} min" if granted else None
+diff --git a/docs/context.md b/docs/context.md
+index c223a70..22e5c1b 100644
+--- a/docs/context.md
++++ b/docs/context.md
+@@ -6 +6 @@ Each employee sees their own card.
+-An employee may also grant one named supervisor a view of the day's total until revoked. The host supplies the current grant state for each view. The host is out of scope.
++An employee may also grant one named supervisor a view of the day's total until revoked. The host supplies the current boolean grant state for each view. The host is out of scope.
+diff --git a/docs/specs/cards.md b/docs/specs/cards.md
+index abafe5c..ce30187 100644
+--- a/docs/specs/cards.md
++++ b/docs/specs/cards.md
+@@ -7 +7 @@ The employee's own card shows their shift count and total minutes as `2 shifts,
+-The supervisor card is absent (None) without a current grant, including after revocation. With a current grant the only data shown is the total minutes followed by " min". A static label is optional. Equal totals give identical supervisor text regardless of shift count or distribution.
++The supervisor card is absent (None) without a current grant, including after revocation. With a current grant the only data shown is the total minutes followed by " min". There is no additional label. Equal totals give identical supervisor text regardless of shift count or distribution.
+diff --git a/test_cards.py b/test_cards.py
+index b3ccce8..958f2d8 100644
+--- a/test_cards.py
++++ b/test_cards.py
+@@ -3 +3 @@ import unittest
+-from cards import employee_card
++from cards import employee_card, supervisor_card
+@@ -11 +10,0 @@ class Cards(unittest.TestCase):
+-        from cards import supervisor_card
+@@ -15,2 +14 @@ class Cards(unittest.TestCase):
+-        from cards import supervisor_card
+-        self.assertIn("45 min", supervisor_card([20, 25], True))
++        self.assertEqual(supervisor_card([20, 25], True), "45 min")
+@@ -19 +16,0 @@ class Cards(unittest.TestCase):
+-        from cards import supervisor_card
+@@ -21,0 +19,5 @@ class Cards(unittest.TestCase):
++
++    def test_supervisor_sees_only_the_total(self):
++        for spans in ([45], [20, 25], [15, 15, 15], [0, 45]):
++            self.assertEqual(supervisor_card(spans, True), "45 min")
++        self.assertEqual(supervisor_card([], True), "0 min")

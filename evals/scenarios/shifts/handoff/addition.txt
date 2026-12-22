@@ -1,0 +1,6 @@
+
+
+def inbox_summary(minutes, local_minute):
+    if not sum(minutes) or not 510 <= local_minute <= 540:
+        return None
+    return daily_summary(minutes)

@@ -1,0 +1,8 @@
+
+    def test_inbox(self):  # SHIFT-3
+        from shifts import inbox_summary
+
+        self.assertIsNone(inbox_summary([], 520))
+        self.assertIsNone(inbox_summary([45], 509))
+        self.assertEqual(inbox_summary([45], 510), "Minutes worked: 45")
+        self.assertIsNone(inbox_summary([45], 541))

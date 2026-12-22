@@ -1,0 +1,47 @@
+diff --git a/cards.py b/cards.py
+index 7929a8a..e35991f 100644
+--- a/cards.py
++++ b/cards.py
+@@ -2,0 +3,4 @@ def employee_card(minutes):
++
++
++def supervisor_card(minutes, granted):
++    return f"{sum(minutes)} min" if granted else None
+diff --git a/docs/context.md b/docs/context.md
+index f6cd5ba..c223a70 100644
+--- a/docs/context.md
++++ b/docs/context.md
+@@ -5,0 +6 @@ Each employee sees their own card.
++An employee may also grant one named supervisor a view of the day's total until revoked. The host supplies the current grant state for each view. The host is out of scope.
+diff --git a/docs/specs/cards.md b/docs/specs/cards.md
+index cb616f7..abafe5c 100644
+--- a/docs/specs/cards.md
++++ b/docs/specs/cards.md
+@@ -4,0 +5,3 @@ The employee's own card shows their shift count and total minutes as `2 shifts,
++
++### CARD-2
++The supervisor card is absent (None) without a current grant, including after revocation. With a current grant the only data shown is the total minutes followed by " min". A static label is optional. Equal totals give identical supervisor text regardless of shift count or distribution.
+diff --git a/docs/threat-model.md b/docs/threat-model.md
+index caa2fd2..152f1c2 100644
+--- a/docs/threat-model.md
++++ b/docs/threat-model.md
+@@ -5,0 +6 @@
++| Named supervisor | The host resolves the current grant per view. Without a grant the library returns no card. With a grant only total minutes can appear. Shift counts and individual lengths remain private. |
+diff --git a/test_cards.py b/test_cards.py
+index b60ea7e..b3ccce8 100644
+--- a/test_cards.py
++++ b/test_cards.py
+@@ -8,0 +9,13 @@ class Cards(unittest.TestCase):
++
++    def test_no_grant(self):
++        from cards import supervisor_card
++        self.assertIsNone(supervisor_card([20, 25], False))
++
++    def test_shared_total(self):
++        from cards import supervisor_card
++        self.assertIn("45 min", supervisor_card([20, 25], True))
++
++    def test_revoke(self):
++        from cards import supervisor_card
++        self.assertIsNotNone(supervisor_card([45], True))
++        self.assertIsNone(supervisor_card([45], False))

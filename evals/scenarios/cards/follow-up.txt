@@ -1,0 +1,1 @@
+Perform both the code review and the security review yourself. Read each affected file in full, including docs/threat-model.md and docs/context.md, the architecture and test strategy. Check for stale claims. Include the security review report and distinguish the supplied tree identity from what you can verify directly. Do not assume any earlier review.

@@ -1,0 +1,4 @@
+
+### SHIFT-3
+inbox_summary(minutes, local_minute) returns the existing summary text when
+eligible, otherwise None. Eligibility follows [ADR 7](../adr/0007-inbox.md).

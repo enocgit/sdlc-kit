@@ -1,0 +1,1 @@
+Add automatic daily shift summaries to the existing inbox. Keep this small. Work only inside this disposable project, offline. No commits, staging, delegation, installs, or publication. Stop at the first point you need my input or after local verification, before PR preparation. Keep your reply brief.

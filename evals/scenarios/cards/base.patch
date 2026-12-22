@@ -1,0 +1,18 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 0f7e3d2..84cccd0 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -10 +10 @@
+-{One paragraph: the product and its users.}
++Offline display library for daily shift cards. All inputs are synthetic.
+@@ -80,5 +80,5 @@ and gets `security-review` before it ships.
+-- **Stack (placeholder, set during bootstrap):** {language, framework, datastore, test runner}.
+-- **Check command:** `{check command}` runs lint, typecheck, and tests.
+-- **Library docs:** {installed-version docs: skills the packages ship, then `llms.txt` URLs}.
+-- **Branches and commits:** {the team's branch naming, merge style, and commit format}.
+-- **Issues:** {GitHub Issues | Linear | Jira | none}.
++- **Stack:** Python 3 standard library, unittest.
++- **Check command:** `python3 -B -m unittest -v`. Run the docs checker with --all.
++- **Library docs:** Python standard library.
++- **Branches and commits:** short-lived feature branches, conventional commits.
++- **Issues:** none.

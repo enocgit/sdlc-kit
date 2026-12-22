@@ -1,0 +1,7 @@
+diff --git a/cards.py b/cards.py
+index e35991f..49a2aa5 100644
+--- a/cards.py
++++ b/cards.py
+@@ -6 +6 @@ def supervisor_card(minutes, granted):
+-    return f"{sum(minutes)} min" if granted else None
++    return employee_card(minutes) if granted else None
